@@ -1,6 +1,6 @@
 # Ubuntu LTS Upgrade Script
 
-[![Version](https://img.shields.io/badge/version-2.0.1-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.0.2-blue.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 A Bash script for fully automated, safe Ubuntu LTS release upgrades without manual interaction.
@@ -41,6 +41,7 @@ If `libpam-google-authenticator` is installed, the script **non-destructively** 
 
 ## Requirements
 
+- Python 3 and `flock` for repository checks and the upgrade lock
 - Ubuntu LTS server running **24.04 or later**, to be upgraded to the next LTS version (default: 26.04).
 - `do-release-upgrade` must be available (package: `ubuntu-release-upgrader-core`); missing helper packages are installed automatically.
 - The script must be run as **root**.
@@ -92,7 +93,7 @@ TARGET_LTS=26.04 AUTO_REBOOT=yes MANAGE_ADGUARD_DNS=yes sudo ./ubuntu-upgrade-sc
    sudo ./ubuntu-upgrade-script
    ```
 
-The script performs all steps automatically. With `UNATTENDED_MODE=yes` (default), no further interaction is required.
+`UNATTENDED_MODE=yes` controls package prompts. `AUTO_CONFIRM=no` and `ASK_REBOOT=yes` remain effective and require a terminal. `AUTO_REBOOT=yes` conflicts with `ASK_REBOOT=yes`. The script stops if either temporary APT or needrestart configuration file already exists.
 
 ---
 
@@ -104,17 +105,13 @@ The script performs all steps automatically. With `UNATTENDED_MODE=yes` (default
 4. **Preflight checks:**
    - OS and LTS verification
    - Version range check (≥ 24.04, < target version)
-   - Install missing helper packages
-   - Create backup (`/etc`, APT, SSH, system state, DNS)
-   - Configure unattended mode
    - Check available disk space
-   - Set release prompt
    - Inventory third-party repositories and enforce policy
    - Check for known special cases
    - Non-destructively verify SSH and 2FA configuration
    - Print summary
 5. Request confirmation (or proceed automatically)
-6. Install all pending package updates
+6. Back up configuration, set package prompts and install helpers. Apply package updates and set the release prompt.
 7. Verify release availability via `do-release-upgrade -c`
 8. Run release upgrade (with session transcript)
 9. AdGuard/DNS adjustment (optional)

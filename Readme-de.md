@@ -1,6 +1,6 @@
 # Ubuntu LTS Upgrade Skript
 
-[![Version](https://img.shields.io/badge/version-2.0.1-blue.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-2.0.2-blue.svg)](CHANGELOG.md)
 [![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-yellow.svg)](LICENSE)
 
 Ein Bash-Skript für vollautomatisierte, sichere Ubuntu-LTS-Release-Upgrades ohne manuelle Eingriffe.
@@ -41,6 +41,7 @@ Ist `libpam-google-authenticator` installiert, prüft das Skript **nicht-destruk
 
 ## Voraussetzungen
 
+- Python 3 und `flock` für die Vorprüfung und die Ausführungssperre
 - Ubuntu LTS-Server ab Version **24.04**, der auf die nächste LTS-Version (Standard: 26.04) aktualisiert werden soll.
 - `do-release-upgrade` muss verfügbar sein (Paket: `ubuntu-release-upgrader-core`); fehlende Hilfspakete werden automatisch nachinstalliert.
 - Das Skript muss als **root** ausgeführt werden.
@@ -92,7 +93,7 @@ TARGET_LTS=26.04 AUTO_REBOOT=yes MANAGE_ADGUARD_DNS=yes sudo ./ubuntu-upgrade-sc
    sudo ./ubuntu-upgrade-script
    ```
 
-Das Skript führt alle Schritte automatisch durch. Bei `UNATTENDED_MODE=yes` (Standard) ist kein weiterer Eingriff erforderlich.
+`UNATTENDED_MODE=yes` steuert die Paketverwaltung. `AUTO_CONFIRM=no` und `ASK_REBOOT=yes` bleiben wirksam und benötigen ein Terminal. `AUTO_REBOOT=yes` und `ASK_REBOOT=yes` schließen einander aus. Vorhandene temporäre APT- und needrestart-Konfigurationen führen zum Abbruch.
 
 ---
 
@@ -104,17 +105,13 @@ Das Skript führt alle Schritte automatisch durch. Bei `UNATTENDED_MODE=yes` (St
 4. **Preflight-Checks:**
    - OS- und LTS-Prüfung
    - Versionsbereich prüfen (≥ 24.04, < Zielversion)
-   - Benötigte Pakete installieren
-   - Backup anlegen (`/etc`, APT, SSH, Systemzustand, DNS)
-   - Unattended-Modus konfigurieren
    - Freien Speicher prüfen
-   - Release-Prompt setzen
    - Drittanbieter-Repos inventarisieren und Policy durchsetzen
    - Sonderfälle prüfen
    - SSH- und 2FA-Konfiguration prüfen (nicht-destruktiv)
    - Zusammenfassung ausgeben
 5. Bestätigung einholen (oder automatisch fortfahren)
-6. Alle ausstehenden Paketupdates installieren
+6. Konfiguration sichern, Paketmodus einrichten und Hilfspakete installieren. Danach Paketupdates installieren und Release-Prompt setzen.
 7. Release-Angebot über `do-release-upgrade -c` verifizieren
 8. Release-Upgrade durchführen (mit Session-Transcript)
 9. AdGuard-/DNS-Anpassung (optional)
